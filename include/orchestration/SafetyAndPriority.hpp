@@ -20,6 +20,6 @@ private:
 	int savedPhaseId;
 public:
 	EmergencyPriorityHandler();
-	void handleEmergencyPreemtion(std::string triggerLaneId, std::vector<Phase*>& managedPhases);
+	void handleEmergencyPreemption(std::string triggerLaneId, std::vector<Phase*>& managedPhases);
 };
 
