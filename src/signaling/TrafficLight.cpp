@@ -1,7 +1,7 @@
 #include "signaling/TrafficLight.hpp"
 #include <stdexcept>
 #include <utility>
-// #include "signaling/ConcreteLightStates.hpp"
+#include "signaling/ConcreteLightStates.hpp"
 
 TrafficLight::TrafficLight(int r, int y, int g)
 	: timeElapsedInState{ 0 },
@@ -12,7 +12,7 @@ TrafficLight::TrafficLight(int r, int y, int g)
 	if (r <= 0 || y <= 0 || g <= 0) {
 		throw std::invalid_argument("Light duration (red, yellow, green) must be greater than 0");
 	}
-	// currentState = std::make_unique<RedState>(); //Con tro kieu cha LightState tro den 1 doi tuong con: da hinh
+	 currentState = std::make_unique<RedState>();
 }
 
 void TrafficLight::changeState(std::unique_ptr<LightState> newState) {
@@ -69,12 +69,12 @@ int TrafficLight::getDurationForState(LightStateEnum state) const {
 
 void TrafficLight::triggerMalfunction() {
 	isMalfunctioning = true;
-	// changeState(std::make_unique<FlashingRedState>());
+	 changeState(std::make_unique<FlashingRedState>());
 }
 
 void TrafficLight::repairMalfunction() {
 	isMalfunctioning = false;
-	// changeState(std::make_unique<RedState>());
+	 changeState(std::make_unique<RedState>());
 }
 
 

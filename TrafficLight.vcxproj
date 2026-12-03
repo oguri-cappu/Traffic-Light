@@ -125,6 +125,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\Common.hpp" />
+    <ClInclude Include="include\signaling\ConcreteLightStates.hpp" />
     <ClInclude Include="include\signaling\TrafficLight.hpp" />
     <ClInclude Include="include\signaling\LightState.hpp" />
     <ClInclude Include="include\orchestration\Controller.hpp" />
@@ -136,6 +137,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\signaling\ConcreteLightStates.cpp" />
     <ClCompile Include="src\signaling\TrafficLight.cpp" />
     <ClCompile Include="src\orchestration\Controller.cpp" />
     <ClCompile Include="src\orchestration\Intersection.cpp" />
