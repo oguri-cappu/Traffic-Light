@@ -138,6 +138,7 @@
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\signaling\ConcreteLightStates.cpp" />
+    <ClCompile Include="src\signaling\Phase.cpp" />
     <ClCompile Include="src\signaling\TrafficLight.cpp" />
     <ClCompile Include="src\orchestration\Controller.cpp" />
     <ClCompile Include="src\orchestration\Intersection.cpp" />

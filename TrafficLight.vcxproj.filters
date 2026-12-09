@@ -71,5 +71,8 @@
     <ClCompile Include="src\signaling\ConcreteLightStates.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\signaling\Phase.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>
