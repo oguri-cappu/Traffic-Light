@@ -103,6 +103,7 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>$(SolutionDir)include</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -130,16 +131,18 @@
     <ClInclude Include="include\orchestration\SafetyAndPriority.hpp" />
     <ClInclude Include="include\orchestration\SimulationUtils.hpp" />
     <ClInclude Include="include\orchestration\TimingStrategy.hpp" />
-    <ClInclude Include="include\sensing\Sensor.hpp" />
-    <ClInclude Include="include\signaling\Phase.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="include\sensing\Sensor.hpp" />
+    <ClCompile Include="include\sensing\Vehicle.hpp" />
+    <ClCompile Include="include\signaling\Phase.hpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\orchestration\Controller.cpp" />
     <ClCompile Include="src\orchestration\Intersection.cpp" />
     <ClCompile Include="src\orchestration\SafetyAndPriority.cpp" />
     <ClCompile Include="src\orchestration\SimulationUtils.cpp" />
     <ClCompile Include="src\orchestration\TimingStrategy.cpp" />
+    <ClCompile Include="src\stub.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
