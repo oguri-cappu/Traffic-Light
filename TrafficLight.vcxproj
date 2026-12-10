@@ -125,6 +125,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\Common.hpp" />
+    <ClInclude Include="include\vehicle\Vehicle.h" />
+    <ClInclude Include="include\vehicle\BusVehicle.h" />
+    <ClInclude Include="include\vehicle\SedanVehicle.h" />
+    <ClInclude Include="include\vehicle\EmergencyVehicle.h" />
+    <ClInclude Include="include\vehicle\MotorcycleVehicle.h" />
+    <ClInclude Include="include\vehicle\TruckVehicle.h" />
+    <ClInclude Include="include\vehicle\VehicleFactory.h" />
     <ClInclude Include="include\orchestration\Controller.hpp" />
     <ClInclude Include="include\orchestration\Intersection.hpp" />
     <ClInclude Include="include\orchestration\SafetyAndPriority.hpp" />
@@ -135,6 +142,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\sensing\Sensor.cpp" />
+    <ClCompile Include="src\sensing\Vehicle.cpp" />
+    <ClCompile Include="src\sensing\BusVehicle.cpp" />
+    <ClCompile Include="src\sensing\SedanVehicle.cpp" />
+    <ClCompile Include="src\sensing\EmergencyVehicle.cpp" />
+    <ClCompile Include="src\sensing\MotorcycleVehicle.cpp" />
+    <ClCompile Include="src\sensing\TruckVehicle.cpp" />
+    <ClCompile Include="src\sensing\VehicleFactory.cpp" />
     <ClCompile Include="src\orchestration\Controller.cpp" />
     <ClCompile Include="src\orchestration\Intersection.cpp" />
     <ClCompile Include="src\orchestration\SafetyAndPriority.cpp" />
