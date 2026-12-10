@@ -10,7 +10,17 @@ Controller::Controller(std::unique_ptr<Intersection> intersection):
 	emergencyHandler(std::make_unique<EmergencyPriorityHandler>()),
 	clock(std::make_unique<SimulationClock>()),
 	diagnostics(std::make_unique<MetricsLogger>("logs/simulation.log")),
-	pedestrianCrossRequested(0), pedestrianInCrosswalk(0), nightModeActive(0), failSafeActive(0) {}
+	pedestrianCrossRequested(0), pedestrianInCrosswalk(0), nightModeActive(0), failSafeActive(0) {
+	if (targetIntersection != nullptr) {
+		for (const auto& s : targetIntersection->getSensor()) {
+			if (s != nullptr) s->registerObserver(this);
+		}
+		const auto& phases = targetIntersection->getPhases();
+		if (!phases.empty() && phases[0] != nullptr) {
+			phases[0]->grantRightOfWay();
+		}
+	}
+}
 
 //manually set a strategy (refuses to if passed a nullptr) and log the change
 void Controller::setTimingStrategy(std::unique_ptr<TimingStrategy> newStrategy) {
@@ -60,6 +70,7 @@ void Controller::update(std::string eventSourceId) {
 		}
 
 		if (triggeringSensor->hasPedestrianWaiting()) {
+			pedestrianInCrosswalk = triggeringSensor->isPedestrianCrossing();
 			pedestrianCrossRequested = true;
 			diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Pedestrian waiting on: " + eventSourceId, triggeringSensor->getCarCount());
 		}
@@ -129,10 +140,9 @@ void Controller::stepSimulationClock() {
 				ph->enterFailSafeMode();
 			}
 			if (diagnostics != nullptr) {
-				diagnostics->logFaultAlert(clock->getCurrentTick(), "System fault detected, entered failsafe mode");
+				diagnostics->logTelemetryFrame(clock->getCurrentTick(), "In Failsafe Mode", 0);
 			}
 			targetIntersection->tickAllPhases();
-			std::cerr << "System fault detected, entered failsafe mode\n";
 			return;
 		}
 
@@ -265,6 +275,10 @@ void Controller::stepSimulationClock() {
 				}
 			}
 		}
+		if (diagnostics != nullptr) {
+			diagnostics->logTelemetryFrame(clock->getCurrentTick(), "1 second elapsed", totalCars);
+		}
+		targetIntersection->tickAllPhases();
 	}
 	catch (const SensorFailureException& se) {
 		failSafeActive = true;

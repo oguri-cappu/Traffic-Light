@@ -29,13 +29,13 @@ void MetricsLogger::logFaultAlert(int timeTick, std::string errorMsg) {
 		std::cerr << "Failed to open log file: " << logFileName << "\n";
 	}
 	else {
-		outFile << "[Tick " << timeTick << "] [Fault #" << criticalEventCount << "] " << errorMsg << "\n";
+		outFile << "[Tick: " << timeTick << "] [Fault #" << criticalEventCount << "] " << errorMsg << "\n";
 	}
 
-	std::cerr << "[Tick " << timeTick << "] [Fault #" << criticalEventCount << "] " << errorMsg << "\n";
+	std::cerr << "[Tick: " << timeTick << "] [Fault #" << criticalEventCount << "] " << errorMsg << "\n";
 }
 
-SimulationClock::SimulationClock() :currentTick(0), timeScale(1) {}
+SimulationClock::SimulationClock() :currentTick(8 * 3600), timeScale(1) {}
 
 void SimulationClock::advanceClock() {
 	currentTick += timeScale;
