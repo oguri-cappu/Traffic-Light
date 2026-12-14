@@ -22,4 +22,3 @@ public:
 	EmergencyPriorityHandler();
 	void handleEmergencyPreemption(std::string triggerLaneId, std::vector<Phase*>& managedPhases);
 };
-

@@ -28,8 +28,11 @@ ActuatedTimingStrategy::ActuatedTimingStrategy(int base, int step, int max)
 
 int ActuatedTimingStrategy::calculateGreenDuration(int carCount) {
 	int adjustedDuration;
-	if (carCount <= 0) return 0;
-	adjustedDuration = carCount * secPerCar;
+	if (carCount <= 0) {
+		if (baseGreenTime >= maxGreenTime) return maxGreenTime;
+		else return baseGreenTime;
+	}
+	adjustedDuration = baseGreenTime + carCount * secPerCar;
 	if (adjustedDuration > maxGreenTime) return maxGreenTime;
 	return adjustedDuration;
 }

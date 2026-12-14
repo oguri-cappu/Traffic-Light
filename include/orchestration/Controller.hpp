@@ -20,10 +20,14 @@ private:
 	bool pedestrianInCrosswalk;
 	bool nightModeActive;
 	bool failSafeActive;
+	int currentPhaseIndex;
+	int ticksInCurrPhase;
+	std::string pedestrianHoldLaneID;
 public:
 	Controller(std::unique_ptr<Intersection> intersection);
 	void setTimingStrategy(std::unique_ptr<TimingStrategy> newStrategy);
 	void setNightMode(bool enabled);
+	bool isLaneInPhase(const std::string& laneID, int phaseIndex) const;
 	void update(std::string eventSourceId);
 	void stepSimulationClock();
 };

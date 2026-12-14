@@ -262,7 +262,7 @@ void runLiveSimulation() {
         controller.stepSimulationClock();
 
         // Pause 1 second between ticks (lower to 250ms for faster testing)
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
     }
 
     // Consume the key press cleanly so it doesn't leak into the terminal

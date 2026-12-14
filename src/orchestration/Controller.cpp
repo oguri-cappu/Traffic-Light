@@ -10,7 +10,7 @@ Controller::Controller(std::unique_ptr<Intersection> intersection):
 	emergencyHandler(std::make_unique<EmergencyPriorityHandler>()),
 	clock(std::make_unique<SimulationClock>()),
 	diagnostics(std::make_unique<MetricsLogger>("logs/simulation.log")),
-	pedestrianCrossRequested(0), pedestrianInCrosswalk(0), nightModeActive(0), failSafeActive(0) {
+	pedestrianCrossRequested(0), pedestrianInCrosswalk(0), nightModeActive(0), failSafeActive(0), currentPhaseIndex(0), ticksInCurrPhase(0), pedestrianHoldLaneID("") {
 	if (targetIntersection != nullptr) {
 		for (const auto& s : targetIntersection->getSensor()) {
 			if (s != nullptr) s->registerObserver(this);
@@ -44,6 +44,12 @@ void Controller::setNightMode(bool enabled) {
 	}
 }
 
+bool Controller::isLaneInPhase(const std::string& laneID, int phaseIndex) const {
+	if (phaseIndex == 0) return laneID == "NORTH" || laneID == "SOUTH";
+	if (phaseIndex == 1)return laneID == "WEST" || laneID == "EAST";
+	return false;
+}
+
 void Controller::update(std::string eventSourceId) {
 	if (targetIntersection == nullptr) return;
 
@@ -69,10 +75,30 @@ void Controller::update(std::string eventSourceId) {
 			diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Emergency on: " + eventSourceId, triggeringSensor->getCarCount());
 		}
 
-		if (triggeringSensor->hasPedestrianWaiting()) {
+		if (triggeringSensor->hasPedestrianWaiting() || triggeringSensor->isPedestrianCrossing()) {
+			pedestrianHoldLaneID = eventSourceId;
 			pedestrianInCrosswalk = triggeringSensor->isPedestrianCrossing();
 			pedestrianCrossRequested = true;
 			diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Pedestrian waiting on: " + eventSourceId, triggeringSensor->getCarCount());
+
+			const auto& phases = targetIntersection->getPhases();
+			if (isLaneInPhase(eventSourceId, currentPhaseIndex) && currentPhaseIndex < static_cast<int>(phases.size()) && phases[currentPhaseIndex] != nullptr) {
+				phases[currentPhaseIndex]->grantPedestrianWalk();
+				diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Granted pedestrian walk on (phase, lane): " + std::to_string(currentPhaseIndex) + ", " + eventSourceId, 0);
+			}
+		}
+		else if (eventSourceId == pedestrianHoldLaneID) {
+			pedestrianInCrosswalk = false;
+			bool wasActivePhase = isLaneInPhase(eventSourceId, currentPhaseIndex);
+			pedestrianHoldLaneID.clear();
+			//pedestrianCrossRequested = false;
+			diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Pedestrian cleared on: " + eventSourceId, triggeringSensor->getCarCount());
+
+			const auto& phases = targetIntersection->getPhases();
+			if (wasActivePhase && currentPhaseIndex < static_cast<int>(phases.size()) && phases[currentPhaseIndex] != nullptr) {
+				phases[currentPhaseIndex]->grantRightOfWay();
+				diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Reverted pedestrian walk to GREEN on (phase, lane): " + std::to_string(currentPhaseIndex) + ", " + eventSourceId, 0);
+			}
 		}
 	}
 	catch (const SensorFailureException& se) {
@@ -123,8 +149,8 @@ void Controller::stepSimulationClock() {
 			if (targetIntersection == nullptr)
 				diagnostics->logFaultAlert(0, "Critical fault: targetIntersection is nullptr");
 		}
-		if (clock == nullptr)
-			std::cerr << "Critical fault: clock is nullptr\n";
+		if (targetIntersection == nullptr)
+			std::cerr << "Critical fault: targetIntersection is nullptr\n";
 		if (clock == nullptr)
 			std::cerr << "Critical fault: clock is nullptr\n";
 		return;
@@ -191,9 +217,6 @@ void Controller::stepSimulationClock() {
 			if (s != nullptr) totalCars += s->getCarCount();
 		}
 
-		static int currentPhaseIndex = 0; //0: NS, 1: EW
-		static int ticksInCurrPhase = 0;
-
 		if (currentPhaseIndex >= targetIntersection->getPhases().size()) {
 			currentPhaseIndex = 0;
 		}
@@ -222,9 +245,9 @@ void Controller::stepSimulationClock() {
 		bool timeExpired = (ticksInCurrPhase >= targetDuration);
 
 		if (timeExpired || pedestrianCrossRequested) {
-			if (pedestrianInCrosswalk) {
+			if (pedestrianInCrosswalk || (pedestrianCrossRequested && isLaneInPhase(pedestrianHoldLaneID, currentPhaseIndex))) {
 				if (diagnostics != nullptr) {
-					diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Holding light switch for pedestrian", totalCars);
+					diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Holding light switch for pedestrian on: " + pedestrianHoldLaneID, totalCars);
 				}
 			}
 			else {

@@ -42,7 +42,7 @@ void SimulationClock::advanceClock() {
 }
 
 int SimulationClock::getCurrentTick() {
-	return currentTick;
+	return currentTick - 28800;
 }
 
 bool SimulationClock::isNightHours() {
