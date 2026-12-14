@@ -119,16 +119,10 @@
     <ClCompile Include="src\signaling\Phase.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\stub.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="include\signaling\Phase.hpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="include\sensing\Sensor.hpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="include\sensing\Vehicle.hpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

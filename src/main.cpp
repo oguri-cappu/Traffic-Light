@@ -9,7 +9,8 @@
 #include "Common.hpp"
 #include "signaling/Phase.hpp"
 #include "sensing/Sensor.hpp"
-#include "sensing/Vehicle.hpp"
+#include "vehicle/Vehicle.h"
+#include "vehicle/VehicleFactory.h"
 #include "orchestration/Intersection.hpp"
 #include "orchestration/TimingStrategy.hpp"
 #include "orchestration/Controller.hpp"
@@ -29,12 +30,30 @@ void runHardcodedTests() {
     // ------------------------------------------------------------------------
     // SETUP: Build Intersection, Phases, and Sensors (Exact UML Constructors)
     // ------------------------------------------------------------------------
+
+    // 1. Keep TrafficLight owners alive in the same scope as 'controller'
+// Parameters: (redDuration, yellowDuration, greenDuration)
+    auto northLight = std::make_unique<TrafficLight>(30, 3, 27);
+    auto southLight = std::make_unique<TrafficLight>(30, 3, 27);
+    auto eastLight = std::make_unique<TrafficLight>(30, 3, 27);
+    auto westLight = std::make_unique<TrafficLight>(30, 3, 27);
+
     auto intersection = std::make_unique<Intersection>("INT_MAIN_01");
 
-    // Phase 0: North-South (Main Street = true) | Phase 1: East-West (Main Street = false)
-    intersection->addPhase(std::make_unique<Phase>(true));
-    intersection->addPhase(std::make_unique<Phase>(false));
+    // 2. Create Phases and attach the non-owning TrafficLight* pointers
+    auto nsPhase = std::make_unique<Phase>("NORTH-SOUTH");
+    nsPhase->addLight(northLight.get());
+    nsPhase->addLight(southLight.get());
 
+    auto ewPhase = std::make_unique<Phase>("EAST-WEST");
+    ewPhase->addLight(eastLight.get());
+    ewPhase->addLight(westLight.get());
+
+    // Phase 0: North-South | Phase 1: East-West
+    intersection->addPhase(std::move(nsPhase));
+    intersection->addPhase(std::move(ewPhase));
+
+    // 3. Create and move Sensors into Intersection
     auto northSensorPtr = std::make_unique<Sensor>("NORTH");
     auto southSensorPtr = std::make_unique<Sensor>("SOUTH");
     auto eastSensorPtr = std::make_unique<Sensor>("EAST");
@@ -50,7 +69,9 @@ void runHardcodedTests() {
     intersection->addSensor(std::move(eastSensorPtr));
     intersection->addSensor(std::move(westSensorPtr));
 
+    // 4. Construct Controller (now safe because Phase 0 has northLight & southLight)
     Controller controller(std::move(intersection));
+
 
     // ------------------------------------------------------------------------
     // TEST CASE 1: FixedTimingStrategy & Normal Phase Rotation
@@ -132,8 +153,8 @@ void runLiveSimulation() {
 
     // 1. Setup Intersection, Phases, and Sensors (Exact UML Signatures)
     auto intersection = std::make_unique<Intersection>("INT_LIVE_01");
-    intersection->addPhase(std::make_unique<Phase>(true));  // Phase 0: North-South (Main Street)
-    intersection->addPhase(std::make_unique<Phase>(false)); // Phase 1: East-West (Cross Street)
+    intersection->addPhase(std::make_unique<Phase>("NORTH-SOUTH"));  // Phase 0: North-South (Main Street)
+    intersection->addPhase(std::make_unique<Phase>("EAST-WEST")); // Phase 1: East-West (Cross Street)
 
     auto northPtr = std::make_unique<Sensor>("NORTH");
     auto southPtr = std::make_unique<Sensor>("SOUTH");

@@ -20,6 +20,7 @@ void Phase::addLight(TrafficLight* light) {
 
 void Phase::grantRightOfWay() {
 	if (assignedLights.empty()) {
+		//return;
 		throw InvalidPhaseException("Cannot grant right of way to an empty phase");
 	}
 
