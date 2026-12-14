@@ -145,6 +145,7 @@
     <ClInclude Include="include\signaling\Phase.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\sensing\Sensor.cpp" />
     <ClCompile Include="src\sensing\Vehicle.cpp" />
     <ClCompile Include="src\sensing\BusVehicle.cpp" />
@@ -161,7 +162,6 @@
     <ClCompile Include="src\orchestration\SafetyAndPriority.cpp" />
     <ClCompile Include="src\orchestration\SimulationUtils.cpp" />
     <ClCompile Include="src\orchestration\TimingStrategy.cpp" />
-    <ClCompile Include="src\Source.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

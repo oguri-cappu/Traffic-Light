@@ -1,12 +1,15 @@
-#include <iostream>
+﻿#include <iostream>
 #include <memory>
 #include <filesystem>
 #include <random>
 #include <thread>
 #include <chrono>
+#include <functional>
 #include <conio.h>
+#include <fstream>
 
 #include "Common.hpp"
+#include "signaling/TrafficLight.hpp"
 #include "signaling/Phase.hpp"
 #include "sensing/Sensor.hpp"
 #include "vehicle/Vehicle.h"
@@ -15,32 +18,87 @@
 #include "orchestration/TimingStrategy.hpp"
 #include "orchestration/Controller.hpp"
 
-void runTicks(Controller& controller, int ticks, const std::string& label) {
-    std::cout << "\n--- " << label << " (" << ticks << " ticks) ---\n";
-    for (int i = 0; i < ticks; ++i) {
+//hàm này dùng để log bài test nào đã hoàn thành cho dễ nhìn
+void logTestMessage(const int testIndex, const std::string followUp) {
+    std::ofstream outFile("logs/simulation.log", std::ios::app);
+    if (!outFile.is_open()) {
+        std::cerr << "Loi: Khong mo duoc tep\n";
+        exit(36);
+    }
+
+    outFile << "Test #" + std::to_string(testIndex) + followUp + " hoan thanh\n\n";
+
+    outFile.close();
+}
+
+//hàm này dùng để log hiện tại đang là pha nào xanh trong khi test để chứng minh việc chuyển pha là đúng
+void logCurrentPhase(bool onNS) {
+    std::ofstream outFile("logs/simulation.log", std::ios::app);
+    if (!outFile.is_open()) std::cerr << "Loi: Khong mo duoc tep\n";
+    else {
+        if (onNS) outFile << "Pha hien tai la NS\n";
+        else outFile << "Pha hien tai la EW\n";
+    }
+    outFile.close();
+}
+
+/*
+    hàm runUntil mục đích là cho controller nhích từng tick cho đến khi
+    std::function<bool> condition (cái này là loại tham số trả về cho biểu thức lambda được dùng trong các lời gọi)
+    trả về true; hoặc số ticks trôi qua đạt maxTicks (ngăn vòng lặp vô hạn trong trường hợp có bug)
+    (nếu condition vẫn là false khi đạt maxTicks thì test này là hỏng)
+*/
+int runUntil(Controller& controller, std::function<bool()> condition, int maxTicks, const std::string& label) {
+    std::cout << "\n--- " << label << " (tham do, gioi han " << maxTicks << " ticks) ---\n";
+    for (int i = 0; i < maxTicks; ++i) {
+        if (condition()) {
+            std::cout << "[NGHIEM DUNG] Dieu kien duoc thoa man sau " << i << " tick(s): " << label << "\n";
+            return i;
+        }
         controller.stepSimulationClock();
     }
+    if (condition()) {
+        std::cout << "[NGHIEM DUNG] Dieu kien duoc thoa man sau " << maxTicks << " tick(s): " << label << "\n";
+        return maxTicks;
+    }
+    std::cout << "[NGHIEM SAI] Qua han sau " << maxTicks << " ticks trong khi doi: " << label << "\n";
+    return maxTicks;
+}
+
+/*
+    hàm này cũng nhích từng tick và kiểm tra invariant (cùng kiểu logic với cái condition ở hàm ngay trên)
+    mỗi khi sang tick mới cho đến khi đạt maxTicks. Hàm này vận dụng trong các bài test nơi mà 1 điều gì
+    đó CHƯA NÊN xảy ra (ví dụ như pha đổi trong khi có xe đang trong yellow dilemma): nếu nó dừng
+    vì invariant tức là test hỏng. Giới hạn maxTicks được đặt dựa trên trường hợp xấu nhất có thể xảy ra
+*/
+void runWhile(Controller& controller, std::function<bool()> invariant, int maxTicks, const std::string& label) {
+    std::cout << "\n--- " << label << " (dieu kien bat bien, khoang thoi gian " << maxTicks << " ticks) ---\n";
+    for (int i = 0; i < maxTicks; ++i) {
+        if (!invariant()) {
+            std::cout << "[NGHIEM SAI] Dieu kien bat bien bi vi pham o tick thu " << i << ": " << label << "\n";
+            return;
+        }
+        controller.stepSimulationClock();
+    }
+    std::cout << "[NGHIEM DUNG] Dieu kien bat bien khong doi trong " << maxTicks << "-khoang thoi gian: " << label << "\n";
 }
 
 void runHardcodedTests() {
     std::cout << "====================================================\n";
-    std::cout << "  SMART TRAFFIC INTERSECTION SIMULATION TEST SUITE  \n";
+    std::cout << "  CAC KICH BAN KIEM THU HE THONG DIEU KHIEN GIAO LO  \n";
     std::cout << "====================================================\n";
 
     // ------------------------------------------------------------------------
-    // SETUP: Build Intersection, Phases, and Sensors (Exact UML Constructors)
+    // setup: khởi tạo đèn, ngã tư, các pha và cảm biến
     // ------------------------------------------------------------------------
-
-    // 1. Keep TrafficLight owners alive in the same scope as 'controller'
-// Parameters: (redDuration, yellowDuration, greenDuration)
+    // đưa vào các tham số: thời gian xanh vàng đỏ
     auto northLight = std::make_unique<TrafficLight>(30, 3, 27);
     auto southLight = std::make_unique<TrafficLight>(30, 3, 27);
     auto eastLight = std::make_unique<TrafficLight>(30, 3, 27);
     auto westLight = std::make_unique<TrafficLight>(30, 3, 27);
-
+    //tạo cái ngã tư đang xét
     auto intersection = std::make_unique<Intersection>("INT_MAIN_01");
-
-    // 2. Create Phases and attach the non-owning TrafficLight* pointers
+    //đưa đèn vào pha của nó
     auto nsPhase = std::make_unique<Phase>("NORTH-SOUTH");
     nsPhase->addLight(northLight.get());
     nsPhase->addLight(southLight.get());
@@ -49,130 +107,259 @@ void runHardcodedTests() {
     ewPhase->addLight(eastLight.get());
     ewPhase->addLight(westLight.get());
 
-    // Phase 0: North-South | Phase 1: East-West
+    //cho phases[0] là NS và phases[1] là EW, đồng nghĩa với cài luôn 0 là ns, 1 là ew
     intersection->addPhase(std::move(nsPhase));
     intersection->addPhase(std::move(ewPhase));
 
-    // 3. Create and move Sensors into Intersection
+    //tạo các SensorPtr sở hữu Sensor tương ứng
+    auto northSensorPtr = std::make_unique<Sensor>("NORTH");
+    auto southSensorPtr = std::make_unique<Sensor>("SOUTH");
+    auto eastSensorPtr = std::make_unique<Sensor>("EAST");
+    auto westSensorPtr = std::make_unique<Sensor>("WEST");
+    //lưu các con trỏ KHÔNG có quyền sở hữu để gọi các phương thức về sau
+    Sensor* northSensor = northSensorPtr.get();
+    Sensor* southSensor = southSensorPtr.get();
+    Sensor* eastSensor = eastSensorPtr.get();
+    Sensor* westSensor = westSensorPtr.get();
+    //đưa quyền sở hữu các con trỏ unique_ptr cho ngã tư
+    intersection->addSensor(std::move(northSensorPtr));
+    intersection->addSensor(std::move(southSensorPtr));
+    intersection->addSensor(std::move(eastSensorPtr));
+    intersection->addSensor(std::move(westSensorPtr));
+/*
+    note: lí do tại sao lại khởi tạo các cảm biến như vậy
+     - tạo các unique_ptr và đưa quyền sở hữu cho intersection đảm bảo ra khỏi scope = tự hủy
+     - vẫn có các con trỏ KHÔNG có quyền sở hữu để gọi các phương thức dễ dàng
+*/
+    //trao lại quyền sở hữu intersection cho controller
+    Controller controller(std::move(intersection));
+
+    //cho nhảy trước 1 tick để log in ra tick 1 thay vì tick 0 cho dễ hiểu
+    controller.stepSimulationClock();
+
+    // ------------------------------------------------------------------------
+    // case 1: FixedTimingStrategy & xoay tua bình thường
+    // ------------------------------------------------------------------------
+    controller.setTimingStrategy(std::make_unique<FixedTimingStrategy>(5));
+    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 10.0, 50.0, 1.5 }));
+    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 9.0, 65.0, 1.5 }));
+    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Motorcycle, { 11.0, 40.0, 0.2 }));
+    {
+        //tất cả các case khác đều có 2 dòng code này (hoặc bool khác tùy vào tính chất case) để log phase hiện tại
+        bool startedOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+        logCurrentPhase(startedOnNS);
+
+        //vận dụng runUntil để chạy xem chuyển pha có như ý định thiết kế
+        //ở đây có thể thấy lambda được viết ở trong, các vận dụng khác của runUntil cũng tương tự vậy
+        runUntil(controller, [&]() {
+            bool nsGreen = northLight->getCurrentColor() == LightStateEnum::GREEN;
+            bool ewGreen = eastLight->getCurrentColor() == LightStateEnum::GREEN;
+            return startedOnNS ? ewGreen : nsGreen;
+            }, 60, "Test 1: Timing co dinh (chu ki 5s) -> chuyen pha");
+    }
+        //log lại cái tên test cho dễ phân biệt, mọi test đều có
+        logTestMessage(1, "");
+    
+
+    // ------------------------------------------------------------------------
+    // case 2: thay đổi linh hoạt dựa trên lưu lượng
+    // nhằm mục đích thể hiện hoạt động thì ở đây ta xét 4 xe trên đường EAST
+    // ------------------------------------------------------------------------
+    controller.setTimingStrategy(std::make_unique<ActuatedTimingStrategy>(4, 2, 15));
+    //giải tán xe từ test trước. Nhằm đơn giản hóa các kịch bản, 2 lệnh while này được chạy trước mọi test case
+    while (northSensor->getCarCount() > 0) northSensor->processNextVehicle();
+    while (eastSensor->getCarCount() > 0) eastSensor->processNextVehicle();
+    
+    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::PublicTransitBus, { 8.0, 80.0, 12.0 }));
+    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Truck, { 8.0, 95.0, 18.0 }));
+    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Motorcycle, { 8.0, 50.0, 0.5 }));
+    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Motorcycle, { 8.0, 50.0, 0.5 }));
+
+    {
+        bool startedOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+        logCurrentPhase(startedOnNS);
+
+        runUntil(controller, [&]() {
+            bool nsGreen = northLight->getCurrentColor() == LightStateEnum::GREEN;
+            bool ewGreen = eastLight->getCurrentColor() == LightStateEnum::GREEN;
+            return startedOnNS ? ewGreen : nsGreen;
+            }, 60, "Test 2: Timing linh hoat (NS luu luong giao thong lon) -> pha van chuyen du den xanh keo dai");
+        logTestMessage(2, "");
+    }
+    //ở bài 3 ta xét xe rơi vào dilemma trên trục NS nên ta đợi nó tự đến:
+    runUntil(controller, [&]() { return northLight->getCurrentColor() == LightStateEnum::GREEN; }, 80,
+        "Test 2b: chuyen pha ve NS (dieu kien cho Test 3)");
+    logTestMessage(2, "b");
+
+    //giải tán xe
+    while (northSensor->getCarCount() > 0) northSensor->processNextVehicle();
+    while (eastSensor->getCarCount() > 0) eastSensor->processNextVehicle();
+
+    // ------------------------------------------------------------------------
+    // case 3: test giữ đèn khi có xe rơi vào dilemma
+    // ------------------------------------------------------------------------
+    bool startedOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(startedOnNS);
+    //vòng for này mục đích để đẩy thời gian đèn xanh đến gần kết thúc trước khi thêm xe
+    for (int i = 0; i < 4; i++) controller.stepSimulationClock();
+    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 16.0, 50.0, 1.5 }));
+    {
+        LightStateEnum nsColorAtInjection = northLight->getCurrentColor();
+        LightStateEnum ewColorAtInjection = eastLight->getCurrentColor();
+        
+        //biến này để xác định thời gian cần để xe đi qua đường
+        int clearanceTime = (int)(northSensor->getIncomingVehicles()[0]->getTelemetry().distanceMeter / northSensor->getIncomingVehicles()[0]->getTelemetry().speedMps);
+        runWhile(controller, [&]() {
+            return northLight->getCurrentColor() == nsColorAtInjection
+                && eastLight->getCurrentColor() == ewColorAtInjection;
+            }, clearanceTime,
+            "Test 3: Dilemma Zone Protection Hold -> khi xe dang trong vung nguy hiem, khong co su doi pha xay ra");
+        logTestMessage(3, ""); 
+    }
+    northSensor->processNextVehicle();
+
+    // ------------------------------------------------------------------------
+    // case 4: người đi bộ
+    // ------------------------------------------------------------------------
+    controller.setTimingStrategy(std::make_unique<PedestrianPriorityStrategy>(5, 3, 12));
+    //cho cảm biến phát hiện có người đứng đợi
+    southSensor->detectPedestrianWaiting();
+    
+    bool isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(isOnNS);
+    runUntil(controller, [&]() { return southLight->getCurrentColor() == LightStateEnum::PEDESTRIAN_WALK; }, 10,
+        "Test 4a: Nguoi di bo yeu cau qua duong -> den SOUTH hien cho phep nguoi di bo");
+    logTestMessage(4, "a");
+    //cho người đi bộ bắt đầu đi qua đường
+    southSensor->startPedestrianCrossing();
+
+    isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(isOnNS);
+    runWhile(controller, [&]() { return southLight->getCurrentColor() == LightStateEnum::PEDESTRIAN_WALK; }, 4,
+        "Test 4b: Nguoi di bo dang o giua duong -> tin hieu di bo giu nguyen khi van dang qua duong");
+    logTestMessage(4, "b");
+    //cho người đi bộ đi xong
+    southSensor->completePedestrianCrossing();
+    
+    {
+        bool isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+        logCurrentPhase(isOnNS);
+        runUntil(controller, [&]() { return southLight->getCurrentColor() != LightStateEnum::PEDESTRIAN_WALK; }, 10,
+            "Test 4c: Nguoi di bo da qua duong -> giai phong tin hieu di bo");
+        bool nsActiveAtClear = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+        logCurrentPhase(nsActiveAtClear);
+        runUntil(controller, [&]() {
+            bool nsGreen = northLight->getCurrentColor() == LightStateEnum::GREEN;
+            bool ewGreen = eastLight->getCurrentColor() == LightStateEnum::GREEN;
+            return nsActiveAtClear ? ewGreen : nsGreen;
+            }, 60, "Test 4c: Chuyen pha sau khi nguoi di bo da qua duong");
+        logTestMessage(4, "c");
+    }
+
+    // ------------------------------------------------------------------------
+    // case 5: xe khẩn cấp
+    // ------------------------------------------------------------------------
+    //lưu lại pha đèn nào đang xanh trước khi có xe khẩn cấp
+    TrafficLight* activeLightBeforeEmergency =
+        (northLight->getCurrentColor() == LightStateEnum::GREEN) ? northLight.get() : eastLight.get();
+    //thêm xe vào EAST
+    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::EmergencyVehicle, { 20.0, 55.0, 3.5 }));
+
+    isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(isOnNS);
+    runUntil(controller, [&]() { return eastLight->getCurrentColor() == LightStateEnum::GREEN; }, 20,
+        "Test 5a: Xe cuu thuong den tu EAST -> pha EAST/WEST chuyen xanh");
+    logTestMessage(5, "a");
+
+    eastSensor->processNextVehicle(); //giải tán xe cứu thuơng
+    
+    isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(isOnNS);
+    runUntil(controller, [&]() { return activeLightBeforeEmergency->getCurrentColor() == LightStateEnum::GREEN; }, 20,
+        "Test 5b: Xe cuu thuong da di qua -> tra lai trang thai ban dau");
+    logTestMessage(5, "b");
+
+    // ------------------------------------------------------------------------
+    // case 6: đặt chế độ đêm
+    // ------------------------------------------------------------------------
+    controller.setNightMode(true);
+    runUntil(controller, [&]() {
+        auto c = northLight->getCurrentColor();
+        return c == LightStateEnum::FLASHING_YELLOW || c == LightStateEnum::FLASHING_RED;
+        }, 10, "Test 6a: Vao che đo đem -> nhay den vang");
+    logTestMessage(6, "a");
+
+    controller.setNightMode(false);
+    runUntil(controller, [&]() {
+        auto c = northLight->getCurrentColor();
+        return c != LightStateEnum::FLASHING_YELLOW && c != LightStateEnum::FLASHING_RED;
+        }, 10, "Test 6b: Ngat che do dem -> quay ve che do ban ngay");
+    logTestMessage(6, "b");
+    isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(isOnNS);
+
+    // ------------------------------------------------------------------------
+    // case 7: cảm biến hỏng & khóa luồng all-red
+    // ------------------------------------------------------------------------
+    westSensor->setFunctional(false);
+
+    runUntil(controller, [&]() { return westLight->getCurrentColor() == LightStateEnum::FLASHING_RED; }, 10,
+        "Test 7: Cam bien loi -> vao che do an toan su co");
+    logTestMessage(7, "");
+
+    std::cout << "\n====================================================\n";
+    std::cout << "  Hoan thanh test: Kiem tra trong logs/simulation.log   \n";
+    std::cout << "====================================================\n";
+}
+
+void runLiveSimulation() {
+    // ------------------------------------------------------------------------
+    // SETUP: Build TrafficLights, Intersection, Phases, and Sensors
+    // ------------------------------------------------------------------------
+    // Parameters: (redDuration, yellowDuration, greenDuration)
+    auto northLight = std::make_unique<TrafficLight>(30, 3, 27);
+    auto southLight = std::make_unique<TrafficLight>(30, 3, 27);
+    auto eastLight = std::make_unique<TrafficLight>(30, 3, 27);
+    auto westLight = std::make_unique<TrafficLight>(30, 3, 27);
+
+    auto intersection = std::make_unique<Intersection>("INT_LIVE_01");
+
+    auto nsPhase = std::make_unique<Phase>("NORTH-SOUTH");
+    nsPhase->addLight(northLight.get());
+    nsPhase->addLight(southLight.get());
+
+    auto ewPhase = std::make_unique<Phase>("EAST-WEST");
+    ewPhase->addLight(eastLight.get());
+    ewPhase->addLight(westLight.get());
+
+    // Phase 0: North-South (Main Street) | Phase 1: East-West (Cross Street)
+    intersection->addPhase(std::move(nsPhase));
+    intersection->addPhase(std::move(ewPhase));
+
     auto northSensorPtr = std::make_unique<Sensor>("NORTH");
     auto southSensorPtr = std::make_unique<Sensor>("SOUTH");
     auto eastSensorPtr = std::make_unique<Sensor>("EAST");
     auto westSensorPtr = std::make_unique<Sensor>("WEST");
 
-    Sensor* northSensor = northSensorPtr.get();
-    Sensor* southSensor = southSensorPtr.get();
-    Sensor* eastSensor = eastSensorPtr.get();
-    Sensor* westSensor = westSensorPtr.get();
+    Sensor* sensors[4] = {
+        northSensorPtr.get(),
+        southSensorPtr.get(),
+        eastSensorPtr.get(),
+        westSensorPtr.get()
+    };
 
     intersection->addSensor(std::move(northSensorPtr));
     intersection->addSensor(std::move(southSensorPtr));
     intersection->addSensor(std::move(eastSensorPtr));
     intersection->addSensor(std::move(westSensorPtr));
 
-    // 4. Construct Controller (now safe because Phase 0 has northLight & southLight)
-    Controller controller(std::move(intersection));
-
-
-    // ------------------------------------------------------------------------
-    // TEST CASE 1: FixedTimingStrategy & Normal Phase Rotation
-    // ------------------------------------------------------------------------
-    controller.setTimingStrategy(std::make_unique<FixedTimingStrategy>(5));
-    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 10.0, 50.0, 1.5 }));
-    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 9.0, 65.0, 1.5 }));
-    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Motorcycle, { 11.0, 40.0, 0.2 }));
-    runTicks(controller, 12, "Test 1: Fixed Timing (5s cycle) & Phase Rotation");
-
-    // ------------------------------------------------------------------------
-    // TEST CASE 2: Dynamic ActuatedTimingStrategy Switch
-    // ------------------------------------------------------------------------
-    controller.setTimingStrategy(std::make_unique<ActuatedTimingStrategy>(4, 2, 15));
-    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::PublicTransitBus, { 8.0, 80.0, 12.0 }));
-    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Truck, { 8.0, 95.0, 18.0 }));
-    runTicks(controller, 10, "Test 2: Actuated Timing Strategy (Heavy N-S Traffic)");
-
-    // Clear queued vehicles before dilemma zone test
-    while (northSensor->getCarCount() > 0) northSensor->processNextVehicle();
-    while (eastSensor->getCarCount() > 0) eastSensor->processNextVehicle();
-
-    // ------------------------------------------------------------------------
-    // TEST CASE 3: Dilemma Zone Protection Hold
-    // ------------------------------------------------------------------------
-    northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 16.0, 28.0, 1.5 }));
-    runTicks(controller, 5, "Test 3: Dilemma Zone Protection Hold");
-    northSensor->processNextVehicle();
-
-    // ------------------------------------------------------------------------
-    // TEST CASE 4: Pedestrian Priority & Crosswalk Clearance Hold
-    // ------------------------------------------------------------------------
-    controller.setTimingStrategy(std::make_unique<PedestrianPriorityStrategy>(5, 3, 12));
-    southSensor->detectPedestrianWaiting();
-    southSensor->notifyObservers();
-    runTicks(controller, 2, "Test 4a: Pedestrian Cross Requested");
-
-    southSensor->startPedestrianCrossing();
-    southSensor->notifyObservers();
-    runTicks(controller, 4, "Test 4b: Pedestrian Mid-Crosswalk Hold");
-
-    southSensor->completePedestrianCrossing();
-    southSensor->notifyObservers();
-    runTicks(controller, 2, "Test 4c: Pedestrian Cleared -> Phase Rotates");
-
-    // ------------------------------------------------------------------------
-    // TEST CASE 5: Emergency Vehicle Preemption & Recovery
-    // ------------------------------------------------------------------------
-    eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::EmergencyVehicle, { 20.0, 55.0, 3.5 }));
-    eastSensor->notifyObservers();
-    runTicks(controller, 3, "Test 5a: Ambulance Approaching on EAST Lane");
-
-    eastSensor->processNextVehicle(); // Ambulance clears the lane
-    eastSensor->notifyObservers();
-    runTicks(controller, 3, "Test 5b: Ambulance Cleared -> Normal Flow Restored");
-
-    // ------------------------------------------------------------------------
-    // TEST CASE 6: Manual Night Mode Override
-    // ------------------------------------------------------------------------
-    controller.setNightMode(true);
-    runTicks(controller, 3, "Test 6a: Night Mode Enabled (Flashing Yellow)");
-
-    controller.setNightMode(false);
-    runTicks(controller, 3, "Test 6b: Night Mode Disabled (Back to Daytime)");
-
-    // ------------------------------------------------------------------------
-    // TEST CASE 7: Sensor Failure Exception & Fail-Safe Mode Lock
-    // ------------------------------------------------------------------------
-    westSensor->setFunctional(false);
-    westSensor->notifyObservers();
-    runTicks(controller, 3, "Test 7: Sensor Failure -> Fail-Safe Flashing Red");
-
-    std::cout << "\n====================================================\n";
-    std::cout << "  ALL TESTS COMPLETED - CHECK logs/simulation.log   \n";
-    std::cout << "====================================================\n";
-}
-
-void runLiveSimulation() {
-
-    // 1. Setup Intersection, Phases, and Sensors (Exact UML Signatures)
-    auto intersection = std::make_unique<Intersection>("INT_LIVE_01");
-    intersection->addPhase(std::make_unique<Phase>("NORTH-SOUTH"));  // Phase 0: North-South (Main Street)
-    intersection->addPhase(std::make_unique<Phase>("EAST-WEST")); // Phase 1: East-West (Cross Street)
-
-    auto northPtr = std::make_unique<Sensor>("NORTH");
-    auto southPtr = std::make_unique<Sensor>("SOUTH");
-    auto eastPtr = std::make_unique<Sensor>("EAST");
-    auto westPtr = std::make_unique<Sensor>("WEST");
-
-    Sensor* sensors[4] = { northPtr.get(), southPtr.get(), eastPtr.get(), westPtr.get() };
-
-    intersection->addSensor(std::move(northPtr));
-    intersection->addSensor(std::move(southPtr));
-    intersection->addSensor(std::move(eastPtr));
-    intersection->addSensor(std::move(westPtr));
-
     Controller controller(std::move(intersection));
     // Base = 5s, Step = 2s per car, Max = 20s
     controller.setTimingStrategy(std::make_unique<ActuatedTimingStrategy>(5, 2, 20));
 
-    // 2. Setup Random Generators for Vehicle & Pedestrian Spawning
+    // ------------------------------------------------------------------------
+    // SIMULATION: Setup Random Generators & Continuous Loop
+    // ------------------------------------------------------------------------
     std::mt19937 rng(std::random_device{}());
     std::uniform_int_distribution<int> laneDist(0, 3);
     std::uniform_int_distribution<int> rollDist(1, 100);
@@ -180,13 +367,12 @@ void runLiveSimulation() {
     std::uniform_real_distribution<double> distDist(20.0, 90.0);
 
     std::cout << "\n====================================================\n";
-    std::cout << "  LIVE RANDOM TRAFFIC SIMULATION STARTED            \n";
-    std::cout << "  Press ANY KEY in the console to stop safely...    \n";
+    std::cout << "  MO PHONG GIAO THONG THOI GIAN THUC BAT DAU           \n";
+    std::cout << "  Nhan phim bat ki de dung gia lap    \n";
     std::cout << "====================================================\n\n";
 
     int tick = 0;
 
-    // 3. Continuous Simulation Loop (Runs until key press)
     while (!_kbhit()) {
         ++tick;
         std::cout << "[Tick " << tick << "] ";
@@ -195,12 +381,10 @@ void runLiveSimulation() {
         if (rollDist(rng) <= 45) {
             int laneIdx = laneDist(rng);
             Sensor* chosenSensor = sensors[laneIdx];
-
             int typeRoll = rollDist(rng);
             VehicleType vType = VehicleType::Sedan;
             double weight = 1.5;
             std::string typeName = "Sedan";
-
             if (typeRoll <= 5) { // 5% chance: Emergency Vehicle
                 vType = VehicleType::EmergencyVehicle;
                 weight = 3.5;
@@ -221,72 +405,61 @@ void runLiveSimulation() {
                 weight = 0.2;
                 typeName = "Motorcycle";
             }
-
             VehicleTelemetry tel{ speedDist(rng), distDist(rng), weight };
             chosenSensor->addVehicleToLane(VehicleFactory::createVehicle(vType, tel));
-            chosenSensor->notifyObservers();
-
+            //chosenSensor->notifyObservers();
             std::cout << "+ Spawned " << typeName << " on " << chosenSensor->getLaneID() << " | ";
         }
-
         // 15% chance per tick to simulate a pedestrian pressing the button or crossing
         int pedLaneIdx = laneDist(rng);
         Sensor* pedSensor = sensors[pedLaneIdx];
         if (pedSensor->isPedestrianCrossing()) {
             pedSensor->completePedestrianCrossing();
-            pedSensor->notifyObservers();
-            std::cout << "Pedestrian cleared " << pedSensor->getLaneID() << " | ";
+            //pedSensor->notifyObservers();
+            std::cout << "Nguoi qua duong da qua tai " << pedSensor->getLaneID() << " | ";
         }
         else if (pedSensor->hasPedestrianWaiting()) {
             pedSensor->startPedestrianCrossing();
-            pedSensor->notifyObservers();
-            std::cout << "Pedestrian crossing " << pedSensor->getLaneID() << " | ";
+            //pedSensor->notifyObservers();
+            std::cout << "Nguoi qua duong dang qua tai " << pedSensor->getLaneID() << " | ";
         }
         else if (rollDist(rng) <= 15) {
             pedSensor->detectPedestrianWaiting();
-            pedSensor->notifyObservers();
-            std::cout << "+ Pedestrian waiting at " << pedSensor->getLaneID() << " | ";
+            //pedSensor->notifyObservers();
+            std::cout << "+ Nguoi qua duong dang doi tai " << pedSensor->getLaneID() << " | ";
         }
-
         // 50% chance per tick to clear 1 vehicle from a random non-empty lane
         int clearIdx = laneDist(rng);
         if (sensors[clearIdx]->getCarCount() > 0 && rollDist(rng) <= 50) {
             sensors[clearIdx]->processNextVehicle();
-            sensors[clearIdx]->notifyObservers();
-            std::cout << "- Cleared 1 vehicle on " << sensors[clearIdx]->getLaneID() << " | ";
+            //sensors[clearIdx]->notifyObservers();
+            std::cout << "- 1 xe da di qua tai " << sensors[clearIdx]->getLaneID() << " | ";
         }
-
         std::cout << "\n";
-
         // Advance Controller clock by 1 second
         controller.stepSimulationClock();
-
         // Pause 1 second between ticks (lower to 250ms for faster testing)
-        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-
     // Consume the key press cleanly so it doesn't leak into the terminal
     (void)_getch();
-
     std::cout << "\n====================================================\n";
-    std::cout << "  SIMULATION STOPPED BY USER AT TICK " << tick << "\n";
-    std::cout << "  Full telemetry saved to logs/simulation.log       \n";
+    std::cout << "  MO PHONG KET THUC BOI NGUOI DUNG TAI TICK: " << tick << "\n";
+    std::cout << "  Lich su mo phong duoc luu tai logs/simulation.log      \n";
     std::cout << "====================================================\n";
 }
 
 int main() {
     std::filesystem::create_directories("logs");
-
     int choice = 0;
     std::cout << "====================================================\n";
-    std::cout << "  SMART TRAFFIC INTERSECTION CONTROL SYSTEM         \n";
+    std::cout << "  HE THONG DIEU KHIEN NGA TU THONG MINH        \n";
     std::cout << "====================================================\n";
-    std::cout << "  [1] Run Hardcoded Verification Suite (Tests 1-7)  \n";
-    std::cout << "  [2] Run Live Self-Sustaining Simulation           \n";
+    std::cout << "  [1] Chay cac bai test co san (1 - 7)  \n";
+    std::cout << "  [2] Chay mo phong ngau nhien thoi gian thuc           \n";
     std::cout << "====================================================\n";
-    std::cout << "Select mode (1 or 2): ";
+    std::cout << "Chon che do (1 hoac 2): ";
     std::cin >> choice;
-
     if (choice == 1) {
         runHardcodedTests();
     }
@@ -294,8 +467,7 @@ int main() {
         runLiveSimulation();
     }
     else {
-        std::cout << "Invalid selection. Exiting.\n";
+        std::cout << "Lua chon khong hop le. Thoat chuong trinh.\n";
     }
-
     return 0;
 }

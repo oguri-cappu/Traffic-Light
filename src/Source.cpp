@@ -75,7 +75,7 @@ void runHardcodedTests() {
     northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 10.0, 50.0, 1.5 }));
     northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 9.0, 65.0, 1.5 }));
     eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Motorcycle, { 11.0, 40.0, 0.2 }));
-    runTicks(controller, 12, "Test 1: Fixed Timing (5s cycle) & Phase Rotation");
+    runTicks(controller, 30, "Test 1: Fixed Timing (5s cycle) & Phase Rotation");
 
     // ------------------------------------------------------------------------
     // TEST CASE 2: Dynamic ActuatedTimingStrategy Switch
@@ -87,7 +87,7 @@ void runHardcodedTests() {
     northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::PublicTransitBus, { 8.0, 80.0, 12.0 }));
     northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Truck, { 8.0, 95.0, 18.0 }));
     //northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Motorcycle, { 8.0, 50.0, 0.5 }));
-    runTicks(controller, 14, "Test 2: Actuated Timing Strategy (Heavy N-S Traffic)");
+    runTicks(controller, 30, "Test 2: Actuated Timing Strategy (Heavy N-S Traffic)");
 
     // Clear queued vehicles before dilemma zone test
     while (northSensor->getCarCount() > 0) northSensor->processNextVehicle();
@@ -97,7 +97,7 @@ void runHardcodedTests() {
     // TEST CASE 3: Dilemma Zone Protection Hold
     // ------------------------------------------------------------------------
     northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 16.0, 50.0, 1.5 }));
-    runTicks(controller, 5, "Test 3: Dilemma Zone Protection Hold");
+    runTicks(controller, 30, "Test 3: Dilemma Zone Protection Hold");
     northSensor->processNextVehicle();
 
     // ------------------------------------------------------------------------
@@ -106,42 +106,42 @@ void runHardcodedTests() {
     controller.setTimingStrategy(std::make_unique<PedestrianPriorityStrategy>(5, 3, 12));
     southSensor->detectPedestrianWaiting();
     //southSensor->notifyObservers();
-    runTicks(controller, 2, "Test 4a: Pedestrian Cross Requested");
+    runTicks(controller, 30, "Test 4a: Pedestrian Cross Requested");
 
     southSensor->startPedestrianCrossing();
     //southSensor->notifyObservers();
-    runTicks(controller, 4, "Test 4b: Pedestrian Mid-Crosswalk Hold");
+    runTicks(controller, 30, "Test 4b: Pedestrian Mid-Crosswalk Hold");
 
     southSensor->completePedestrianCrossing();
     //southSensor->notifyObservers();
-    runTicks(controller, 2, "Test 4c: Pedestrian Cleared -> Phase Rotates");
+    runTicks(controller, 30, "Test 4c: Pedestrian Cleared -> Phase Rotates");
 
     // ------------------------------------------------------------------------
     // TEST CASE 5: Emergency Vehicle Preemption & Recovery
     // ------------------------------------------------------------------------
     eastSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::EmergencyVehicle, { 20.0, 55.0, 3.5 }));
     //eastSensor->notifyObservers();
-    runTicks(controller, 3, "Test 5a: Ambulance Approaching on EAST Lane");
+    runTicks(controller, 30, "Test 5a: Ambulance Approaching on EAST Lane");
 
     eastSensor->processNextVehicle(); // Ambulance clears the lane
     //eastSensor->notifyObservers();
-    runTicks(controller, 3, "Test 5b: Ambulance Cleared -> Normal Flow Restored");
+    runTicks(controller, 30, "Test 5b: Ambulance Cleared -> Normal Flow Restored");
 
     // ------------------------------------------------------------------------
     // TEST CASE 6: Manual Night Mode Override
     // ------------------------------------------------------------------------
     controller.setNightMode(true);
-    runTicks(controller, 3, "Test 6a: Night Mode Enabled (Flashing Yellow)");
+    runTicks(controller, 30, "Test 6a: Night Mode Enabled (Flashing Yellow)");
 
     controller.setNightMode(false);
-    runTicks(controller, 3, "Test 6b: Night Mode Disabled (Back to Daytime)");
+    runTicks(controller, 30, "Test 6b: Night Mode Disabled (Back to Daytime)");
 
     // ------------------------------------------------------------------------
     // TEST CASE 7: Sensor Failure Exception & Fail-Safe Mode Lock
     // ------------------------------------------------------------------------
     westSensor->setFunctional(false);
     //westSensor->notifyObservers();
-    runTicks(controller, 3, "Test 7: Sensor Failure -> Fail-Safe Flashing Red");
+    runTicks(controller, 30, "Test 7: Sensor Failure -> Fail-Safe Flashing Red");
 
     std::cout << "\n====================================================\n";
     std::cout << "  ALL TESTS COMPLETED - CHECK logs/simulation.log   \n";

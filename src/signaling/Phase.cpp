@@ -81,7 +81,16 @@ void Phase::updatePhase() {
 	}
 }
 
+void Phase::enterAllRedClearance() {
+	isActive = false;
+	for (TrafficLight* light : assignedLights) {
+		if (light->getCurrentColor() != LightStateEnum::FLASHING_RED) {
+			light->changeState(std::make_unique<AllRedState>());
+		}
+	}
+}
 
-
-
-
+LightStateEnum Phase::getRepColor() const {
+	if (assignedLights.empty()) return LightStateEnum::RED;
+	return assignedLights.front()->getCurrentColor();
+}

@@ -22,6 +22,8 @@ private:
 	bool failSafeActive;
 	int currentPhaseIndex;
 	int ticksInCurrPhase;
+	int clearanceStage; //0: none; 1: waiting for yellow countdown, 2: waiting for all-red coutdown
+	int pendingPhaseIndex;
 	std::string pedestrianHoldLaneID;
 public:
 	Controller(std::unique_ptr<Intersection> intersection);

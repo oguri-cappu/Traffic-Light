@@ -5,34 +5,34 @@
 MetricsLogger::MetricsLogger(std::string filename) :logFileName(filename), criticalEventCount(0) {
 	std::ofstream outFile(logFileName);
 	if (!outFile.is_open()) {
-		std::cerr << "Failed to open log file: " << logFileName << "\n";
+		std::cerr << "Khong the mo tep: " << logFileName << "\n";
 		return;
 	}
 
-	outFile << "====== Simulation Diagnostic Started ======\n";
+	outFile << "====== Bat dau Giam sat Giao thong ======\n";
 }
 
 void MetricsLogger::logTelemetryFrame(int timeTick, std::string id, int count) {
 	std::ofstream outFile(logFileName, std::ios::app);
 	if (!outFile.is_open()) {
-		std::cerr << "Failed to open log file: " << logFileName << "\n";
+		std::cerr << "Khong the mo tep: " << logFileName << "\n";
 		return;
 	}
 
-	outFile << "[Tick: " << timeTick << "] [Telemetry] " << "Source: " << id << " | Vehicles: " << count << "\n";
+	outFile << "[Tick: " << timeTick << "] [Thong so] " << "Nguon: " << id << " | So xe: " << count << "\n";
 }
 
 void MetricsLogger::logFaultAlert(int timeTick, std::string errorMsg) {
 	criticalEventCount++;
 	std::ofstream outFile(logFileName, std::ios::app);
 	if (!outFile.is_open()) {
-		std::cerr << "Failed to open log file: " << logFileName << "\n";
+		std::cerr << "Khong the mo tep: " << logFileName << "\n";
 	}
 	else {
-		outFile << "[Tick: " << timeTick << "] [Fault #" << criticalEventCount << "] " << errorMsg << "\n";
+		outFile << "[Tick: " << timeTick << "] [Loi #" << criticalEventCount << "] " << errorMsg << "\n";
 	}
 
-	std::cerr << "[Tick: " << timeTick << "] [Fault #" << criticalEventCount << "] " << errorMsg << "\n";
+	std::cerr << "[Tick: " << timeTick << "] [Loi #" << criticalEventCount << "] " << errorMsg << "\n";
 }
 
 SimulationClock::SimulationClock() :currentTick(8 * 3600), timeScale(1) {}

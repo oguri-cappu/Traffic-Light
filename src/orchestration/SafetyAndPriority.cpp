@@ -24,7 +24,7 @@ EmergencyPriorityHandler::EmergencyPriorityHandler()
 void EmergencyPriorityHandler::handleEmergencyPreemption(std::string triggerLaneId, std::vector<Phase*>& managedPhases) {
 //fail-safe catch in case no phase is monitored
 	if (managedPhases.empty()) {
-		throw InvalidPhaseException("Error: Cannot execute emergency preemption: No phase managed.");
+		throw InvalidPhaseException("Loi: Khong the thuc thi uu tien khan cap: Khong co pha nao duoc theo doi.");
 	}
 //restoring normal operation:
 	//returning right of way to savedPhaseId
@@ -37,9 +37,9 @@ void EmergencyPriorityHandler::handleEmergencyPreemption(std::string triggerLane
 				else {
 					managedPhases[i]->revokeRightOfWay();
 				}
-				preEmptionActive = false;
-				savedPhaseId = -1;
 			}
+			preEmptionActive = false;
+			savedPhaseId = -1;
 		}
 		return;
 	}
