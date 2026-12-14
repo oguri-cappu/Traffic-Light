@@ -133,11 +133,15 @@
     <ClInclude Include="include\vehicle\MotorcycleVehicle.h" />
     <ClInclude Include="include\vehicle\TruckVehicle.h" />
     <ClInclude Include="include\vehicle\VehicleFactory.h" />
+    <ClInclude Include="include\signaling\ConcreteLightStates.hpp" />
+    <ClInclude Include="include\signaling\TrafficLight.hpp" />
+    <ClInclude Include="include\signaling\LightState.hpp" />
     <ClInclude Include="include\orchestration\Controller.hpp" />
     <ClInclude Include="include\orchestration\Intersection.hpp" />
     <ClInclude Include="include\orchestration\SafetyAndPriority.hpp" />
     <ClInclude Include="include\orchestration\SimulationUtils.hpp" />
     <ClInclude Include="include\orchestration\TimingStrategy.hpp" />
+    <ClInclude Include="include\sensing\Sensor.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="include\sensing\Sensor.hpp" />
@@ -152,6 +156,9 @@
     <ClCompile Include="src\sensing\MotorcycleVehicle.cpp" />
     <ClCompile Include="src\sensing\TruckVehicle.cpp" />
     <ClCompile Include="src\sensing\VehicleFactory.cpp" />
+    <ClCompile Include="src\signaling\ConcreteLightStates.cpp" />
+    <ClCompile Include="src\signaling\Phase.cpp" />
+    <ClCompile Include="src\signaling\TrafficLight.cpp" />
     <ClCompile Include="src\orchestration\Controller.cpp" />
     <ClCompile Include="src\orchestration\Intersection.cpp" />
     <ClCompile Include="src\orchestration\SafetyAndPriority.cpp" />

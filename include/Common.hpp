@@ -58,3 +58,4 @@ class SensorFailureException :public std::runtime_error {
 public:
 	SensorFailureException(const std::string& msg) :std::runtime_error(msg) {}
 };
+

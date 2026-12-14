@@ -1,21 +1,24 @@
 #pragma once
-#include <vector>
 
-class TrafficLight; // Forward declaration matching UML
+#include<string>
+#include<vector>
+#include "signaling/TrafficLight.hpp"
 
 class Phase {
 private:
-    std::vector<TrafficLight*> assignedLights;
-    bool hasRightOfWay;
-    bool isMainStreet;
+	std::vector<TrafficLight*> assignedLights;
+	std::string phaseName;
+	bool isActive;
 
 public:
-    explicit Phase(bool mainStreet);
-    void addLight(TrafficLight* light);
-    void grantRightOfWay();
-    void revokeRightOfWay();
-    void grantPedestrianWalk();
-    void enterNightMode();
-    void enterFailSafeMode();
-    void updatePhase();
+	explicit Phase(std::string name);
+
+	void addLight(TrafficLight* light);
+	void grantRightOfWay(); // Cap quyen su dung duong di
+	void revokeRightOfWay();
+	void grantPedestrianWalk();
+	void enterNightMode();
+	void enterFailSafeMode();
+	void updatePhase();
+
 };
