@@ -6,7 +6,7 @@
 #include <thread>
 
 /*
-    note: 
+    note: header này chỉ để chạy test, không phải một phần của mẫu thiết kế nên không có trong uml
 */
 
 //đặt tất cả các thành phần trong namespace để gọi tường minh hơn
@@ -24,6 +24,6 @@ namespace ConsoleInput {
     }
 
     inline bool stop() {
-        return stopRequested.load(); //trả về stopRequested đến chỗ gọi (vòng while trong main.cpp) hay là về luống chính
+        return stopRequested.load(); //trả về stopRequested đến chỗ gọi (vòng while trong main.cpp) hay là về luồng chính
     }
 }
