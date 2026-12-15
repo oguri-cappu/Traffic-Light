@@ -103,6 +103,7 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>$(SolutionDir)include</AdditionalIncludeDirectories>
+      <geStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -125,6 +126,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\Common.hpp" />
+    <ClInclude Include="include\ConsoleInput.hpp" />
+    <ClInclude Include="include\vehicle\Vehicle.h" />
+    <ClInclude Include="include\vehicle\BusVehicle.h" />
+    <ClInclude Include="include\vehicle\SedanVehicle.h" />
+    <ClInclude Include="include\vehicle\EmergencyVehicle.h" />
+    <ClInclude Include="include\vehicle\MotorcycleVehicle.h" />
+    <ClInclude Include="include\vehicle\TruckVehicle.h" />
+    <ClInclude Include="include\vehicle\VehicleFactory.h" />
     <ClInclude Include="include\signaling\ConcreteLightStates.hpp" />
     <ClInclude Include="include\signaling\TrafficLight.hpp" />
     <ClInclude Include="include\signaling\LightState.hpp" />
@@ -134,9 +143,18 @@
     <ClInclude Include="include\orchestration\SimulationUtils.hpp" />
     <ClInclude Include="include\orchestration\TimingStrategy.hpp" />
     <ClInclude Include="include\sensing\Sensor.hpp" />
+    <ClInclude Include="include\signaling\Phase.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\sensing\Sensor.cpp" />
+    <ClCompile Include="src\sensing\Vehicle.cpp" />
+    <ClCompile Include="src\sensing\BusVehicle.cpp" />
+    <ClCompile Include="src\sensing\SedanVehicle.cpp" />
+    <ClCompile Include="src\sensing\EmergencyVehicle.cpp" />
+    <ClCompile Include="src\sensing\MotorcycleVehicle.cpp" />
+    <ClCompile Include="src\sensing\TruckVehicle.cpp" />
+    <ClCompile Include="src\sensing\VehicleFactory.cpp" />
     <ClCompile Include="src\signaling\ConcreteLightStates.cpp" />
     <ClCompile Include="src\signaling\Phase.cpp" />
     <ClCompile Include="src\signaling\TrafficLight.cpp" />

@@ -21,4 +21,6 @@ public:
 	void enterFailSafeMode();
 	void updatePhase();
 
+	void enterAllRedClearance();
+	LightStateEnum getRepColor() const;
 };
