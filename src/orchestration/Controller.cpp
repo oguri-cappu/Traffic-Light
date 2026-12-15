@@ -80,7 +80,7 @@ void Controller::update(std::string eventSourceId) {
 			pedestrianHoldLaneID = eventSourceId;
 			pedestrianInCrosswalk = triggeringSensor->isPedestrianCrossing();
 			pedestrianCrossRequested = true;
-			diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Nguoi qua duong dang foi tai: " + eventSourceId, triggeringSensor->getCarCount());
+			diagnostics->logTelemetryFrame(clock->getCurrentTick(), "Nguoi qua duong dang doi tai: " + eventSourceId, triggeringSensor->getCarCount());
 
 			const auto& phases = targetIntersection->getPhases();
 			if (isLaneInPhase(eventSourceId, currentPhaseIndex) && currentPhaseIndex < static_cast<int>(phases.size()) && phases[currentPhaseIndex] != nullptr) {

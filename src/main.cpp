@@ -5,8 +5,9 @@
 #include <thread>
 #include <chrono>
 #include <functional>
-#include <conio.h>
 #include <fstream>
+#include <conio.h>
+#include "ConsoleInput.hpp"
 
 #include "Common.hpp"
 #include "signaling/TrafficLight.hpp"
@@ -98,7 +99,7 @@ void runHardcodedTests() {
     auto westLight = std::make_unique<TrafficLight>(30, 3, 27);
     //tạo cái ngã tư đang xét
     auto intersection = std::make_unique<Intersection>("INT_MAIN_01");
-    //đưa đèn vào pha của nó
+    //đưa đèn vào pha tương ứng
     auto nsPhase = std::make_unique<Phase>("NORTH-SOUTH");
     nsPhase->addLight(northLight.get());
     nsPhase->addLight(southLight.get());
@@ -151,15 +152,15 @@ void runHardcodedTests() {
 
         //vận dụng runUntil để chạy xem chuyển pha có như ý định thiết kế
         //ở đây có thể thấy lambda được viết ở trong, các vận dụng khác của runUntil cũng tương tự vậy
+        //note: giải phẫu lambda: [Capture](Tham số){Thân hàm}
         runUntil(controller, [&]() {
             bool nsGreen = northLight->getCurrentColor() == LightStateEnum::GREEN;
             bool ewGreen = eastLight->getCurrentColor() == LightStateEnum::GREEN;
-            return startedOnNS ? ewGreen : nsGreen;
+            return startedOnNS ? ewGreen : nsGreen; //biểu thức if rút gọn check xem đèn đã nhảy sang pha ngược lại chưa
             }, 60, "Test 1: Timing co dinh (chu ki 5s) -> chuyen pha");
     }
         //log lại cái tên test cho dễ phân biệt, mọi test đều có
         logTestMessage(1, "");
-    
 
     // ------------------------------------------------------------------------
     // case 2: thay đổi linh hoạt dựa trên lưu lượng
@@ -312,11 +313,35 @@ void runHardcodedTests() {
     std::cout << "====================================================\n";
 }
 
+
+//nạp chồng << để in ra vehicleType; cần dùng đến trong mô phỏng tự chạy
+std::ostream& operator<<(std::ostream& COUT, VehicleType type) {
+    std::string vtype;
+    switch (type) {
+    case VehicleType::Sedan:
+        vtype = "Sedan";
+        break;
+    case VehicleType::PublicTransitBus:
+        vtype = "Public Vehicle";
+        break;
+    case VehicleType::EmergencyVehicle:
+        vtype = "Emergency Vehicle";
+        break;
+    case VehicleType::Motorcycle:
+        vtype = "Motorcycle";
+        break;
+    case VehicleType::Truck:
+        vtype = "Truck";
+        break;
+    }
+    COUT << vtype;
+    return COUT;
+}
+//hàm chạy mô phỏng tự động
 void runLiveSimulation() {
     // ------------------------------------------------------------------------
-    // SETUP: Build TrafficLights, Intersection, Phases, and Sensors
+    // setup các con trỏ như phần test cố định ở trên
     // ------------------------------------------------------------------------
-    // Parameters: (redDuration, yellowDuration, greenDuration)
     auto northLight = std::make_unique<TrafficLight>(30, 3, 27);
     auto southLight = std::make_unique<TrafficLight>(30, 3, 27);
     auto eastLight = std::make_unique<TrafficLight>(30, 3, 27);
@@ -332,7 +357,6 @@ void runLiveSimulation() {
     ewPhase->addLight(eastLight.get());
     ewPhase->addLight(westLight.get());
 
-    // Phase 0: North-South (Main Street) | Phase 1: East-West (Cross Street)
     intersection->addPhase(std::move(nsPhase));
     intersection->addPhase(std::move(ewPhase));
 
@@ -354,30 +378,40 @@ void runLiveSimulation() {
     intersection->addSensor(std::move(westSensorPtr));
 
     Controller controller(std::move(intersection));
-    // Base = 5s, Step = 2s per car, Max = 20s
+    //đặt chế độ timing tự động: thời gian cơ bản: 5s, thời gian thêm/xe: 2s, thời gian tối đa: 20s
     controller.setTimingStrategy(std::make_unique<ActuatedTimingStrategy>(5, 2, 20));
 
     // ------------------------------------------------------------------------
-    // SIMULATION: Setup Random Generators & Continuous Loop
+    // mô phỏng: tạo ra các biến số ngẫu nhiên và vòng lặp chạy
     // ------------------------------------------------------------------------
+
+//5 dòng này dùng để tạo các biến ngẫu nhiên
+    //dòng 1: dùng mt19937 (đây là một hàm tạo số ngẫu nhiên) mang tên "rng", nhận vào seed là random_device: một số ngẫu nhiên được máy sinh ra
     std::mt19937 rng(std::random_device{}());
-    std::uniform_int_distribution<int> laneDist(0, 3);
-    std::uniform_int_distribution<int> rollDist(1, 100);
-    std::uniform_real_distribution<double> speedDist(8.0, 18.0);
-    std::uniform_real_distribution<double> distDist(20.0, 90.0);
+    //dòng 2 - 5: std::uniform_int/double_distribution khởi tạo các số ngẫu nhiên trong khoảng cho trước
+    //và nhận vào rng từ dòng 1 là máy tạo số ngẫu nhiên
+    std::uniform_int_distribution<int> laneDist(0, 3);             //laneDist: chọn làn ngẫu nhiên (0 - 3 lần lượt là n, s, e, w)
+    std::uniform_int_distribution<int> rollDist(1, 100);           //rollDist: giả lập % khả năng xảy ra 1 cái gì đây
+    std::uniform_real_distribution<double> speedDist(8.0, 18.0);   //speedDist: tạo phương tiện một tốc độ ngẫu nhiên
+    std::uniform_real_distribution<double> distDist(20.0, 90.0);   //distDist: cho phương tiện một khoảng cách ban đầu ngẫu nhiên
 
     std::cout << "\n====================================================\n";
     std::cout << "  MO PHONG GIAO THONG THOI GIAN THUC BAT DAU           \n";
-    std::cout << "  Nhan phim bat ki de dung gia lap    \n";
+    std::cout << "  Nhan ENTER de dung gia lap    \n";
     std::cout << "====================================================\n\n";
 
     int tick = 0;
 
-    while (!_kbhit()) {
+/*
+    note: ConsoleInput là header CHỈ dùng để dừng test chứ không liên quan đến thiết kế -> không có trong UML
+*/
+    ConsoleInput::start();
+    
+    while (!ConsoleInput::stop()) {
         ++tick;
         std::cout << "[Tick " << tick << "] ";
 
-        // 45% chance per tick to inject a random vehicle into a random lane
+        //45% sinh ra 1 xe bất kì vào một làn ngẫu nhiên
         if (rollDist(rng) <= 45) {
             int laneIdx = laneDist(rng);
             Sensor* chosenSensor = sensors[laneIdx];
@@ -385,64 +419,71 @@ void runLiveSimulation() {
             VehicleType vType = VehicleType::Sedan;
             double weight = 1.5;
             std::string typeName = "Sedan";
-            if (typeRoll <= 5) { // 5% chance: Emergency Vehicle
+            if (typeRoll <= 5) { //5% sinh ra 1 xe khẩn cấp
                 vType = VehicleType::EmergencyVehicle;
                 weight = 3.5;
                 typeName = "EMERGENCY";
             }
-            else if (typeRoll <= 20) { // 15% chance: Truck
+            else if (typeRoll <= 20) { //15% sinh ra 1 xe tải
                 vType = VehicleType::Truck;
                 weight = 18.0;
                 typeName = "Truck";
             }
-            else if (typeRoll <= 35) { // 15% chance: Bus
+            else if (typeRoll <= 35) { //15% sinh ra xe buýt
                 vType = VehicleType::PublicTransitBus;
                 weight = 12.0;
                 typeName = "Bus";
             }
-            else if (typeRoll <= 55) { // 20% chance: Motorcycle
+            else if (typeRoll <= 55) { //20% sinh ra xe máy
                 vType = VehicleType::Motorcycle;
                 weight = 0.2;
                 typeName = "Motorcycle";
             }
             VehicleTelemetry tel{ speedDist(rng), distDist(rng), weight };
             chosenSensor->addVehicleToLane(VehicleFactory::createVehicle(vType, tel));
-            //chosenSensor->notifyObservers();
-            std::cout << "+ Spawned " << typeName << " on " << chosenSensor->getLaneID() << " | ";
+
+            std::cout << "+ Them " << typeName << " vao " << chosenSensor->getLaneID() << " | ";
         }
-        // 15% chance per tick to simulate a pedestrian pressing the button or crossing
+        //15% kha nang sinh ra 1 nguoi di bo
         int pedLaneIdx = laneDist(rng);
         Sensor* pedSensor = sensors[pedLaneIdx];
         if (pedSensor->isPedestrianCrossing()) {
             pedSensor->completePedestrianCrossing();
-            //pedSensor->notifyObservers();
+            
             std::cout << "Nguoi qua duong da qua tai " << pedSensor->getLaneID() << " | ";
         }
         else if (pedSensor->hasPedestrianWaiting()) {
             pedSensor->startPedestrianCrossing();
-            //pedSensor->notifyObservers();
+            
             std::cout << "Nguoi qua duong dang qua tai " << pedSensor->getLaneID() << " | ";
         }
         else if (rollDist(rng) <= 15) {
             pedSensor->detectPedestrianWaiting();
-            //pedSensor->notifyObservers();
+           
             std::cout << "+ Nguoi qua duong dang doi tai " << pedSensor->getLaneID() << " | ";
         }
-        // 50% chance per tick to clear 1 vehicle from a random non-empty lane
+        //70% khả năng giải tán 1 xe từ làn không trống
+        /*
+            note: về mặt logic thì phải xét tốc độ và khoảng cách xe để tính số tick cần cho xe chạy qua
+            tuy nhiên muốn làm vậy thì phải chỉnh sửa thêm bộ đếm vào các class xe tương đối phức tạp
+            nên ở đây ta ngẫu nhiên dọn xe trên làn để tránh việc xe không tự giải tán
+            tương tự như vậy đối với người đi bộ, đây coi như là sự đơn giản hóa để phục vụ mục đích kiểm thử
+        */
         int clearIdx = laneDist(rng);
-        if (sensors[clearIdx]->getCarCount() > 0 && rollDist(rng) <= 50) {
+        if (sensors[clearIdx]->getCarCount() > 0 && rollDist(rng) <= 70) {
+            auto clearedCarType = sensors[clearIdx]->getIncomingVehicles()[0]->getType();
             sensors[clearIdx]->processNextVehicle();
-            //sensors[clearIdx]->notifyObservers();
-            std::cout << "- 1 xe da di qua tai " << sensors[clearIdx]->getLaneID() << " | ";
+            
+            std::cout << "- 1 xe " << clearedCarType << " da di qua tai " << sensors[clearIdx]->getLaneID() << " | ";
         }
         std::cout << "\n";
-        // Advance Controller clock by 1 second
+        
         controller.stepSimulationClock();
-        // Pause 1 second between ticks (lower to 250ms for faster testing)
+        //dừng 1 khoảng thời gian trước khi chạy tick tiếp theo (ngay tại đây là 100ms)
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-    // Consume the key press cleanly so it doesn't leak into the terminal
-    (void)_getch();
+    ////ăn phím bấm khi người dùng dừng mô phỏng
+    //(void)_getch();
     std::cout << "\n====================================================\n";
     std::cout << "  MO PHONG KET THUC BOI NGUOI DUNG TAI TICK: " << tick << "\n";
     std::cout << "  Lich su mo phong duoc luu tai logs/simulation.log      \n";
@@ -450,7 +491,9 @@ void runLiveSimulation() {
 }
 
 int main() {
+    //dòng này tạo folder logs nêu không có sẵn để tránh lỗi logger, thuộc header <filesystem>
     std::filesystem::create_directories("logs");
+
     int choice = 0;
     std::cout << "====================================================\n";
     std::cout << "  HE THONG DIEU KHIEN NGA TU THONG MINH        \n";
@@ -464,6 +507,7 @@ int main() {
         runHardcodedTests();
     }
     else if (choice == 2) {
+        std::cin.get();
         runLiveSimulation();
     }
     else {

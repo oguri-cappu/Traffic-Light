@@ -126,6 +126,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\Common.hpp" />
+    <ClInclude Include="include\ConsoleInput.hpp" />
     <ClInclude Include="include\vehicle\Vehicle.h" />
     <ClInclude Include="include\vehicle\BusVehicle.h" />
     <ClInclude Include="include\vehicle\SedanVehicle.h" />
