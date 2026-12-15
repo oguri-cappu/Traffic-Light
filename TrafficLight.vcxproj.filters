@@ -33,10 +33,16 @@
     <ClInclude Include="include\orchestration\Controller.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\signaling\Phase.hpp">
+    <ClInclude Include="include\sensing\Sensor.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\sensing\Sensor.hpp">
+    <ClInclude Include="include\signaling\TrafficLight.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\signaling\LightState.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\signaling\ConcreteLightStates.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -57,6 +63,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\orchestration\TimingStrategy.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\signaling\TrafficLight.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\signaling\ConcreteLightStates.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\signaling\Phase.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
