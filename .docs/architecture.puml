@@ -180,9 +180,15 @@ package "Member 3: Orchestration & Brain (STRATEGY & LISTENERS)" {
         - pedestrianInCrosswalk: bool
         - nightModeActive: bool
         - failSafeActive: bool
+	- currentPhaseIndex: int
+	- ticksInCurrPhase: int
+	- clearanceStage: int
+	- pendingPhaseIndex: int
+	- pedestrianHoldLaneID: std::string
         + Controller(intersection: std::unique_ptr<Intersection>)
         + setTimingStrategy(newStrategy: std::unique_ptr<TimingStrategy>) : void
         + setNightMode(enabled: bool) : void
+	+ isLaneInPhase(laneID: const std::string&, phaseIndex: int) : bool
         + update(eventSourceId: std::string) : void
         + stepSimulationClock() : void
     }
@@ -273,9 +279,9 @@ package "Member 3: Orchestration & Brain (STRATEGY & LISTENERS)" {
 package "Member 1: Signaling Infrastructure (STATE)" {
     class Phase {
         - assignedLights: std::vector<TrafficLight*>
-        - hasRightOfWay: bool
-        - isMainStreet: bool
-        + Phase(mainStreet: bool)
+        - phaseName: std::string
+        - isActive: bool
+        + Phase(name: std::string)
         + addLight(light: TrafficLight*) : void
         + grantRightOfWay() : void
         + revokeRightOfWay() : void
@@ -283,6 +289,8 @@ package "Member 1: Signaling Infrastructure (STATE)" {
 + enterNightMode() : void
 + enterFailSafeMode() : void
 + updatePhase() : void
++ enterAllRedClearance() : void
++ getRepColor(): LightStateEnum
 }
 class TrafficLight {
 - currentState: std::unique_ptr

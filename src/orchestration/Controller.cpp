@@ -65,7 +65,7 @@ void Controller::update(std::string eventSourceId) {
 		if (triggeringSensor == nullptr) return;
 
 		if (!triggeringSensor->isHealthy()) {
-			throw SensorFailureException::SensorFailureException("Cam bien loi tai: " + eventSourceId);
+			throw SensorFailureException("Cam bien loi tai: " + eventSourceId);
 		}
 
 		if (triggeringSensor->isEmergencyPresent()) {
@@ -246,7 +246,7 @@ void Controller::stepSimulationClock() {
 			if (s != nullptr) totalCars += s->getCarCount();
 		}
 
-		if (currentPhaseIndex >= targetIntersection->getPhases().size()) {
+		if (currentPhaseIndex >= static_cast<int>(targetIntersection->getPhases().size())) {
 			currentPhaseIndex = 0;
 		}
 

@@ -1,6 +1,0 @@
-set all lane id to EAST, WEST, NORTH, SOUTH
-
-NOTE: fixes to be implemented in uml:
- - added currentPhaseIndex and ticksInCurrPhase as member variables instead of static function members
- - Phase::Phase now takes in an std::string instead of a bool
- - Controller: added an std::string PedestrianHoldLaneID

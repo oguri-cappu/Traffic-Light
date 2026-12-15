@@ -45,7 +45,7 @@ StrategyType ActuatedTimingStrategy::getStrategyType()const {
 FixedTimingStrategy::FixedTimingStrategy(int duration)
 	:defaultGreenTime(duration) {}
 
-int FixedTimingStrategy::calculateGreenDuration(int carCount) {
+int FixedTimingStrategy::calculateGreenDuration(int /*carCount*/) {
 	return defaultGreenTime;
 }
 
