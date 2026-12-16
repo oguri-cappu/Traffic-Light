@@ -184,7 +184,7 @@ void runHardcodedTests() {
             bool nsGreen = northLight->getCurrentColor() == LightStateEnum::GREEN;
             bool ewGreen = eastLight->getCurrentColor() == LightStateEnum::GREEN;
             return startedOnNS ? ewGreen : nsGreen;
-            }, 60, "Test 2: Timing linh hoat (NS luu luong giao thong lon) -> pha van chuyen du den xanh keo dai");
+            }, 60, "Test 2: Timing linh hoat (EW luu luong giao thong lon) -> pha van chuyen du den xanh keo dai");
         logTestMessage(2, "");
     }
     //ở bài 3 ta xét xe rơi vào dilemma trên trục NS nên ta đợi nó tự đến:
@@ -201,6 +201,7 @@ void runHardcodedTests() {
     // ------------------------------------------------------------------------
     bool startedOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
     logCurrentPhase(startedOnNS);
+
     //vòng for này mục đích để đẩy thời gian đèn xanh đến gần kết thúc trước khi thêm xe
     for (int i = 0; i < 4; i++) controller.stepSimulationClock();
     northSensor->addVehicleToLane(VehicleFactory::createVehicle(VehicleType::Sedan, { 16.0, 50.0, 1.5 }));
@@ -228,6 +229,7 @@ void runHardcodedTests() {
     
     bool isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
     logCurrentPhase(isOnNS);
+
     runUntil(controller, [&]() { return southLight->getCurrentColor() == LightStateEnum::PEDESTRIAN_WALK; }, 10,
         "Test 4a: Nguoi di bo yeu cau qua duong -> den SOUTH hien cho phep nguoi di bo");
     logTestMessage(4, "a");
@@ -236,6 +238,7 @@ void runHardcodedTests() {
 
     isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
     logCurrentPhase(isOnNS);
+
     runWhile(controller, [&]() { return southLight->getCurrentColor() == LightStateEnum::PEDESTRIAN_WALK; }, 4,
         "Test 4b: Nguoi di bo dang o giua duong -> tin hieu di bo giu nguyen khi van dang qua duong");
     logTestMessage(4, "b");
@@ -245,6 +248,7 @@ void runHardcodedTests() {
     {
         bool isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
         logCurrentPhase(isOnNS);
+
         runUntil(controller, [&]() { return southLight->getCurrentColor() != LightStateEnum::PEDESTRIAN_WALK; }, 10,
             "Test 4c: Nguoi di bo da qua duong -> giai phong tin hieu di bo");
         bool nsActiveAtClear = (northLight->getCurrentColor() == LightStateEnum::GREEN);
@@ -260,6 +264,15 @@ void runHardcodedTests() {
     // ------------------------------------------------------------------------
     // case 5: xe khẩn cấp
     // ------------------------------------------------------------------------
+
+    //cho pha chuyển sang NS để kiểm tra ghi đè pha khi có khẩn cấp
+    for (int i = 0; i < 13; i++) {
+        controller.stepSimulationClock();
+    }
+
+    isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(isOnNS);
+
     //lưu lại pha đèn nào đang xanh trước khi có xe khẩn cấp
     TrafficLight* activeLightBeforeEmergency =
         (northLight->getCurrentColor() == LightStateEnum::GREEN) ? northLight.get() : eastLight.get();
@@ -268,6 +281,7 @@ void runHardcodedTests() {
 
     isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
     logCurrentPhase(isOnNS);
+
     runUntil(controller, [&]() { return eastLight->getCurrentColor() == LightStateEnum::GREEN; }, 20,
         "Test 5a: Xe cuu thuong den tu EAST -> pha EAST/WEST chuyen xanh");
     logTestMessage(5, "a");
@@ -276,9 +290,13 @@ void runHardcodedTests() {
     
     isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
     logCurrentPhase(isOnNS);
+
     runUntil(controller, [&]() { return activeLightBeforeEmergency->getCurrentColor() == LightStateEnum::GREEN; }, 20,
         "Test 5b: Xe cuu thuong da di qua -> tra lai trang thai ban dau");
     logTestMessage(5, "b");
+
+    isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
+    logCurrentPhase(isOnNS);
 
     // ------------------------------------------------------------------------
     // case 6: đặt chế độ đêm
@@ -287,7 +305,7 @@ void runHardcodedTests() {
     runUntil(controller, [&]() {
         auto c = northLight->getCurrentColor();
         return c == LightStateEnum::FLASHING_YELLOW || c == LightStateEnum::FLASHING_RED;
-        }, 10, "Test 6a: Vao che đo đem -> nhay den vang");
+        }, 10, "Test 6a: Vao che do dem -> nhay den vang");
     logTestMessage(6, "a");
 
     controller.setNightMode(false);
@@ -296,6 +314,7 @@ void runHardcodedTests() {
         return c != LightStateEnum::FLASHING_YELLOW && c != LightStateEnum::FLASHING_RED;
         }, 10, "Test 6b: Ngat che do dem -> quay ve che do ban ngay");
     logTestMessage(6, "b");
+
     isOnNS = (northLight->getCurrentColor() == LightStateEnum::GREEN);
     logCurrentPhase(isOnNS);
 
